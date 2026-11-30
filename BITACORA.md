@@ -254,3 +254,30 @@ Una entrada por sesión: qué se hizo, problema encontrado, cómo se resolvió, 
 **Pendientes**
 - La mira "+" del FPS sigue en el HUD; en VR se apunta con la espada.
 - El botón Reiniciar todavía recarga la escena; el documento pide reiniciar sin cambiar de escena.
+
+---
+
+## 30/11/2026 — Reiniciar sin cambiar de escena y detalles del HUD (Martha)
+
+**Qué se hizo**
+- El botón Reiniciar ya no recarga la escena. Ahora llama a `GameManager.ReiniciarPartida()`, que:
+  - quita los enemigos y las cajas de munición que quedaron en el mapa;
+  - reinicia el Spawner (`Spawner.Reiniciar()`);
+  - regresa al jugador a su punto de inicio con la vida completa (`PlayerHealth.Reiniciar()`);
+  - recarga el arma, con cargador y reserva llenos (`Weapon.Reiniciar()`);
+  - oculta la pantalla final (`UIManager.OcultarFinal()`) y pone en cero oleada y eliminados;
+  - vuelve a dar los 15 s de preparación antes de la primera oleada.
+- Se apagó la mira "+" del HUD: en VR se apunta con la espada.
+- Se borró el Canvas extra que solo tenía un panel vacío.
+
+**Problema encontrado**
+- Al mover al jugador de regreso al inicio, el CharacterController del XR Origin no deja cambiar la posición del transform mientras está encendido.
+
+**Cómo se resolvió**
+- Se apaga el CharacterController, se mueve al jugador y se vuelve a encender.
+
+**Decisión tomada**
+- El botón conserva su llamada a `Reiniciar()`, que ahora usa `ReiniciarPartida()`, para no tener que reconectar el botón en la escena.
+
+**Pendientes**
+- Probar en los lentes: perder, presionar Reiniciar con el rayo y revisar que todo regrese a como empezó.
