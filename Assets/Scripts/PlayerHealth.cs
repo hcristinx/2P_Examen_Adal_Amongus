@@ -41,6 +41,17 @@ public class PlayerHealth : MonoBehaviour
         }
     }
 
+    // La usa GameManager al reiniciar la partida: vida completa otra vez
+    public void Reiniciar()
+    {
+        vida = vidaMaxima;
+
+        if (ui != null)
+        {
+            ui.ActualizarVida(vida, vidaMaxima);
+        }
+    }
+
     // La usa el cubito de vida. Regresa false si no se pudo curar (vida llena o muerto)
     public bool Curar(float cantidad)
     {

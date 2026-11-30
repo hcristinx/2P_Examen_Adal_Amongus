@@ -49,6 +49,11 @@ public class UIManager : MonoBehaviour
         textoEliminados.text = "Eliminados: " + eliminados;
     }
 
+    public void OcultarFinal()
+    {
+        panelFinal.SetActive(false);
+    }
+
     public void MostrarFinal(string resultado, int eliminados, int oleada)
     {
         panelFinal.SetActive(true);

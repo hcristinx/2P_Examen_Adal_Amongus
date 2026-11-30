@@ -225,6 +225,15 @@ public class Weapon : MonoBehaviour
         municionReserva += cantidad;
     }
 
+    // La usa GameManager al reiniciar la partida: cargador y reserva llenos
+    public void Reiniciar()
+    {
+        municionActual = capacidadCargador;
+        municionReserva = reservaMaxima;
+        _recargando = false;
+        _tiempoSinBalas = 0f;
+    }
+
     public bool EstaRecargando()
     {
         return _recargando;

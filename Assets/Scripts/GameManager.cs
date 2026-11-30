@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 public class GameManager : MonoBehaviour
 {
@@ -19,11 +18,24 @@ public class GameManager : MonoBehaviour
     private Spawner spawner;
     private UIManager ui;
 
+    // Donde empieza el jugador, para regresarlo ahi al reiniciar
+    private Transform jugador;
+    private Vector3 posicionInicio;
+    private Quaternion rotacionInicio;
+
     void Start()
     {
         Time.timeScale = 1f;
         spawner = FindFirstObjectByType<Spawner>();
         ui = FindFirstObjectByType<UIManager>();
+
+        GameObject j = GameObject.FindGameObjectWithTag("Player");
+        if (j != null)
+        {
+            jugador = j.transform;
+            posicionInicio = jugador.position;
+            rotacionInicio = jugador.rotation;
+        }
 
         // Tiempo para tomar la espada y practicar antes de que lleguen los enemigos
         Invoke(nameof(IniciarOleada), tiempoPreparacion);
@@ -115,7 +127,63 @@ public class GameManager : MonoBehaviour
     // Lo llama el boton Reiniciar
     public void Reiniciar()
     {
+        ReiniciarPartida();
+    }
+
+    // Reinicia todo sin cambiar de escena
+    public void ReiniciarPartida()
+    {
+        CancelInvoke();
         Time.timeScale = 1f;
-        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+
+        // Quitar los enemigos y las cajas de municion que quedaron en el mapa
+        foreach (EnemyHealth enemigo in FindObjectsByType<EnemyHealth>(FindObjectsSortMode.None))
+        {
+            Destroy(enemigo.gameObject);
+        }
+
+        foreach (AmmoPickup caja in FindObjectsByType<AmmoPickup>(FindObjectsSortMode.None))
+        {
+            Destroy(caja.gameObject);
+        }
+
+        spawner.Reiniciar();
+
+        // Regresar al jugador al inicio con la vida completa
+        if (jugador != null)
+        {
+            // El CharacterController del XR Origin no deja mover el transform si esta encendido
+            CharacterController cc = jugador.GetComponent<CharacterController>();
+            if (cc != null) cc.enabled = false;
+            jugador.SetPositionAndRotation(posicionInicio, rotacionInicio);
+            if (cc != null) cc.enabled = true;
+
+            PlayerHealth vida = jugador.GetComponent<PlayerHealth>();
+            if (vida != null)
+            {
+                vida.Reiniciar();
+            }
+        }
+
+        // Arma recargada
+        Weapon arma = FindFirstObjectByType<Weapon>();
+        if (arma != null)
+        {
+            arma.Reiniciar();
+        }
+
+        oleadaActual = 0;
+        enemigosVivos = 0;
+        enemigosEliminados = 0;
+        juegoTerminado = false;
+
+        if (ui != null)
+        {
+            ui.OcultarFinal();
+            ui.ActualizarOleada(oleadaActual, numeroOleadas);
+            ui.ActualizarEliminados(enemigosEliminados);
+        }
+
+        Invoke(nameof(IniciarOleada), tiempoPreparacion);
     }
 }

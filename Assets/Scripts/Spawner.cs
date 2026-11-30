@@ -67,6 +67,12 @@ public class Spawner : MonoBehaviour
         }
     }
 
+    // La usa GameManager al reiniciar la partida: olvidar los enemigos pendientes
+    public void Reiniciar()
+    {
+        porGenerar = 0;
+    }
+
     public bool TerminoDeGenerar()
     {
         return porGenerar == 0;
