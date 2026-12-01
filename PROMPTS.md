@@ -72,7 +72,7 @@ Registro de todos los prompts usados con herramientas de IA, incluidos los que n
 
 **Respuesta:** Encontró cinco problemas que pesan en VR, donde todo se dibuja una vez por ojo: SSAO encendido en el renderer de PC (el que se usa con los lentes por Link), Depth Texture y Opaque Texture encendidos sin que nada los use, el mapa descargado sin marcar como estático, texturas de 2024×2024 para el visor, y el XR Origin con Tracking Origin Mode en Not Specified, que en Quest pone la cámara a una altura fija de 1.36 m en lugar de la estatura real. Apagó SSAO y las texturas extra, marcó el mapa como estático, bajó las texturas grandes a 1024 en Android y cambió el modo a Floor.
 
-## 3. Optimización para el modelo de la espada (Cristina)
+## 4. Optimización para el modelo de la espada (Cristina)
 
 **Fecha y herramienta:** 26/11/2026 · Claude (Claude Code, modelo Claude Opus 5.5)
 
@@ -85,4 +85,145 @@ Registro de todos los prompts usados con herramientas de IA, incluidos los que n
 
 **Verificación:**  No hecha aún. No tengo aquí los oculus, en la tarde después de clases lo revisaré.
 
-**Lo que aprendí:** Hay que aprender a gestionar los recursos porque a pesar de que uno quiera que se vea super detallado, hay que optimizar para que pueda correrse sin problema,
+**Lo que aprendí:** Hay que aprender a gestionar los recursos porque a pesar de que uno quiera que se vea super detallado, hay que optimizar para que pueda correrse sin problema
+
+## 5. Optimización para el modelo de la espada (Zapata)
+
+**Fecha y herramienta:** 27/11/2026 · Claude (Claude Code, modelo Claude Opus 5.5)
+
+**Prompt:**
+> Como hago que el HUD siga a la cabeza
+
+**Respuesta:** 1. El Canvas debes pasarlo de Screen Space a World Space
+Screen Space - Overlay: el Canvas se dibuja "pegado" a la pantalla del monitor. En VR no hay monitor, cada ojo tiene su propia imagen, así que Unity simplemente no lo dibuja. Por eso no veías nada.
+World Space: el Canvas se vuelve un objeto más del mundo 3D, como un letrero colgado en el aire, y los lentes sí lo ven.
+Al pasarlo a World Space hay que darle un tamaño en metros. Como un Canvas mide en píxeles, le puse 1280 × 720 píxeles con escala 0.001:
+
+
+1280 px × 0.001 = 1.28 m de ancho
+ 720 px × 0.001 = 0.72 m de alto
+Así el HUD se verá como una pantalla de 1.28 m flotando enfrente de ti.
+
+2. Un script lo mantiene enfrente de tus ojos
+Un letrero en World Space se queda quieto en el mapa, y si caminas lo dejas atrás. Un script lo mueve en cada cuadro.
+
+a) Encontrar la cabeza. En VR, la cámara es tu cabeza, porque el visor la mueve. En Start():
+
+
+cabeza = Camera.main.transform;
+b) Calcular dónde debería estar el HUD. 1.5 m enfrente de hacia donde miras y un poquito abajo de los ojos:
+
+
+Vector3 frente = cabeza.forward;
+frente.y = 0f;          // solo la dirección horizontal
+frente.Normalize();
+return cabeza.position + frente * distancia + Vector3.up * altura;
+El frente.y = 0 es para que, si miras al piso o al techo, el HUD no se vaya arriba o abajo contigo. Solo te sigue cuando giras a los lados.
+
+c) Que te mire de frente. Hay que girarlo para que quede viendo en la dirección de la cámara hacia el letrero, porque si no se vería de lado o al revés:
+
+
+Vector3 haciaFuera = transform.position - cabeza.position;
+haciaFuera.y = 0f;
+return Quaternion.LookRotation(haciaFuera);
+d) Moverlo con suavidad, no de golpe. Si el HUD se pegara exacto a tu cabeza, cualquier movimiento chiquito lo haría temblar y marea. Por eso se usa Lerp y Slerp: en cada cuadro avanza solo una parte del camino hacia donde debería estar, y te alcanza en un instante:
+
+
+float t = suavidad * Time.unscaledDeltaTime;
+transform.position = Vector3.Lerp(transform.position, PuntoDeseado(), t);
+transform.rotation = Quaternion.Slerp(transform.rotation, RotacionDeseada(), t);
+El documento lo pide así: "un panel que sigue la cabeza con suavidad".
+
+e) unscaledDeltaTime en lugar de deltaTime. Cuando pierdes, el GameManager pone Time.timeScale = 0 para pausar el juego. Con eso, Time.deltaTime vale 0 y el HUD se quedaría congelado donde estaba, quizá a tus espaldas. Time.unscaledDeltaTime ignora la pausa, así que el panel de derrota te sigue aunque el juego esté detenido.
+
+f) LateUpdate() en lugar de Update(). LateUpdate corre después de que todo lo demás se movió en ese cuadro, incluida tu cabeza. Así el HUD usa la posición final y no la del cuadro anterior.
+
+**Decisión:** Se implementó. 
+
+**Verificación:**  Funcionó.
+
+**Lo que aprendí:** Lerp y Slerp para que la pantalita alcance luego de dejar fija la cabeza, no durante todo el recorrido y la UI en LateUpdate.
+
+
+## 6. Animaciones recarga y disparo (Cristina)
+
+**Fecha y herramienta:** 01/12/2026 · Claude (Claude Code, modelo Claude Opus 5.5)
+
+**Prompt:**
+> como hago lo de los keyframes de la animacion de recarga? dame todas las instrucciones por fis
+
+**Respuesta:** Antes de empezar
+Baja lo último del repo: en la carpeta del proyecto, git pull (o "Fetch/Pull" en GitHub Desktop).
+Sal de Play si estás en él.
+Paso 1: un "Modelo" que se pueda mover
+La espada se agarra con XR Grab, y el agarre controla la posición del objeto raíz Espada. Si animas la raíz, el agarre y la animación se pelean. Por eso se anima un hijo.
+
+En Project, abre Assets/Prefab/Espada.prefab con doble clic (entras al modo Prefab).
+En Hierarchy, clic derecho sobre Espada → Create Empty. Nómbralo Modelo.
+En el Inspector de Modelo revisa que Position y Rotation estén en 0,0,0 y Scale en 1,1,1.
+Arrastra dentro de Modelo estas piezas: Hoja, Hoja_Centro, Hoja_Centro2, Hoja_Centro3, Guarda, Guarda_Izq, Guarda_Der, Mango y Pomo.
+No muevas Agarre, PuntoDisparo ni ContadorMunicion. Se quedan directo en Espada.
+No le cambies el nombre a ninguna pieza.
+Paso 2: crear las animaciones
+En Project, crea la carpeta Assets/Animaciones (clic derecho → Create → Folder).
+Abre la ventana Window → Animation → Animation (Ctrl + 6) y acomódala abajo.
+En Hierarchy selecciona la raíz Espada (no Modelo). Así el Animator queda junto al script del arma, que es donde tiene que estar.
+En la ventana Animation presiona Create y guarda como Assets/Animaciones/Espada_Reposo.anim. Unity crea solo el Animator Controller y le pone un Animator a la espada.
+Reposo (la espada quieta)
+Add Property → despliega Modelo → Transform → Rotation (clic en el +).
+Ya aparecen dos keyframes en 0. No cambies nada.
+Disparo (retroceso, dura 0.25 s)
+Arriba a la izquierda de la ventana Animation, en el menú del clip (dice Espada_Reposo) → Create New Clip... → Assets/Animaciones/Espada_Disparo.anim.
+Add Property → Modelo → Transform → Rotation, y otra vez para Position.
+Presiona el botón rojo de grabar (Record). Lo que muevas se guarda como keyframe.
+Pon los keyframes escribiendo el número de cuadro en la cajita junto a los botones de play:
+Cuadro	Modelo Rotation X	Modelo Position Z
+0	0	0
+4	-20	-0.03
+15	0	0
+En cada cuadro, escribe el valor en el Inspector de Modelo y se crea el keyframe.
+Dale Play en la ventana Animation para verla. Si la espada se va hacia el lado equivocado, usa 20 en lugar de -20.
+Apaga el botón rojo.
+Recarga (dura 1.5 s, igual que tiempoRecarga)
+El pomo baja y regresa, como si fuera un cargador, mientras la espada da una vuelta. Así se anima una pieza separada, que es lo que pide la rúbrica.
+
+Create New Clip... → Assets/Animaciones/Espada_Recarga.anim.
+Add Property → Modelo → Transform → Rotation. Luego Add Property → Modelo → Pomo → Transform → Position.
+Graba (botón rojo) estos keyframes:
+Cuadro	Modelo Rotation Y	Pomo Position Y
+0	0	(su valor original)
+20	120	original − 0.08
+40	240	original − 0.08
+60	360	original
+90	360	original
+Para "original" fíjate en el valor de Position Y de Pomo en el cuadro 0 y réstale 0.08 en los cuadros 20 y 40.
+Pon tres pasos en la rotación (120, 240, 360). Si pones 0 y 360 directo, Unity cree que es la misma posición y no gira.
+El Animation Event (lo revisa la rúbrica):
+
+Ve al cuadro 90, el último.
+Presiona el botón Add Event, la banderita blanca junto a los números de cuadros. Aparece una marquita arriba de la línea de tiempo.
+Deja la función vacía por ahora. Yo creo el método FinRecarga() y lo conecto. Ese evento es el que llena la munición al terminar la animación.
+Que no se repitan
+En Project, selecciona Espada_Disparo.anim y en el Inspector desmarca Loop Time. Haz lo mismo con Espada_Recarga.anim. Espada_Reposo puede quedarse con Loop.
+
+Paso 3: el Animator (estados y triggers)
+Abre Window → Animation → Animator, con Espada seleccionada.
+Verás los tres estados. Espada_Reposo debe estar en naranja (el inicial). Si no, clic derecho → Set as Layer Default State.
+En la pestaña Parameters, clic en + → Trigger, nómbralo Disparo. Otro + → Trigger, nómbralo Recarga. Escríbelos exactamente así, con mayúscula, porque el código los busca por nombre.
+Transiciones (clic derecho en un estado → Make Transition → clic en el destino):
+De → A	Condición	Has Exit Time	Transition Duration
+Any State → Espada_Disparo	Disparo	❌ desmarcado	0
+Espada_Disparo → Espada_Reposo	(ninguna)	✅ marcado, Exit Time 1	0
+Any State → Espada_Recarga	Recarga	❌ desmarcado	0
+Espada_Recarga → Espada_Reposo	(ninguna)	✅ marcado, Exit Time 1	0
+Para editar una transición, haz clic en la flecha. Duration y Exit Time están en el Inspector, dentro de Settings.
+En las dos transiciones que salen de Any State, desmarca Can Transition To Self.
+Selecciona la raíz Espada y, en su componente Animator, revisa que Apply Root Motion esté desmarcado.
+Paso 4: guardar y probar
+Guarda el Prefab (Ctrl + S) y sal del modo Prefab con la flechita < de arriba de la Hierarchy.
+Dale Play, selecciona la espada en la escena y, en la ventana Animator, haz clic en el trigger Disparo o Recarga para ver cada animación.
+
+**Decisión:** Funcionó todo como lo explicó así que lo aceptamos.
+**Verificación:**  No hecha aún. No tengo aquí los oculus, Less me los prestará más tarde, pero desde el play aquí sí funciona y se entiende la animacón.
+
+**Lo que aprendí:** Como poner un event para posteriormente conectarlo a través de scrpits, maravillosoo
