@@ -281,3 +281,33 @@ Una entrada por sesión: qué se hizo, problema encontrado, cómo se resolvió, 
 
 **Pendientes**
 - Probar en los lentes: perder, presionar Reiniciar con el rayo y revisar que todo regrese a como empezó.
+
+---
+
+## 01/12/2026 — Animaciones de disparo y recarga de la espada (Hilda)
+
+**Qué se hizo**
+- Se creó el objeto `Modelo` dentro de la espada y se metieron en él todas sus piezas (hoja, guarda, mango y pomo). Así se anima `Modelo` sin pelear con el XR Grab, que controla la posición de la raíz de la espada.
+- Se hicieron tres clips en la ventana Animation:
+  - `Espada_Reposo`: la espada quieta.
+  - `Espada_Disparo` (0.25 s): un retroceso rápido, inclinando `Modelo` hacia atrás y regresándolo.
+  - `Espada_Recarga` (1.5 s, lo mismo que `tiempoRecarga`): el pomo baja y regresa como si fuera un cargador mientras la espada da una vuelta completa.
+- En el Animator Controller (`Espada.controller`) se crearon los estados Reposo, Disparo y Recarga, los triggers `Disparo` y `Recarga`, y las transiciones desde Any State y de regreso a Reposo al terminar cada clip.
+- En el último cuadro de la recarga se agregó un Animation Event que llama a `Weapon.FinRecarga()`: la munición se llena justo cuando termina la animación.
+- `Weapon` lanza el trigger `Disparo` al disparar y `Recarga` al recargar. Mientras recarga no se puede disparar.
+
+**Problema encontrado**
+- Unity no dejaba mover las piezas dentro de `Modelo` ("Children of a Prefab instance cannot be moved"), porque vienen del archivo FBX.
+- Al crear la primera animación con la espada de la escena seleccionada, el Animator quedó solo en esa espada y no en el Prefab.
+
+**Cómo se resolvió**
+- Se desempacó la espada, se reorganizaron las piezas dentro de `Modelo` y se guardó otra vez en el mismo Prefab, conservando el agarre, la punta de disparo, el letrero de munición y los scripts.
+- Se aplicó el Animator al Prefab.
+
+**Reflexión**
+- Esta parte no fue laboriosa: ya habíamos trabajado animaciones en la materia de Realidad Aumentada, así que ya conocía el Animator y cómo funciona, la ventana Animation, los clips con sus propiedades y keyframes, y las transiciones.
+- Lo nuevo fueron los Animation Events. No fueron complicados: el evento se coloca en un cuadro del clip y llama a un método público del script que está en el mismo objeto que el Animator.
+
+**Pendientes**
+- Probar en los lentes que las animaciones se vean al disparar y al recargar con A o X.
+- Build del `.apk` y prueba de rendimiento en el visor.
