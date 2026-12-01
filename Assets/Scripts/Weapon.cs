@@ -31,6 +31,11 @@ public class Weapon : MonoBehaviour
     // despues de este tiempo la reserva se rellena sola
     public float tiempoParaRestaurar = 5f;
 
+    [Header("Animacion")]
+    // Animator del arma con los estados Reposo, Disparo y Recarga (triggers "Disparo" y "Recarga").
+    // Con Animator, la municion se llena cuando la animacion de recarga llama a FinRecarga()
+    public Animator animador;
+
     [Header("Sonidos")]
     public AudioSource audioSource;
     public AudioClip sonidoDisparo;
@@ -51,6 +56,11 @@ public class Weapon : MonoBehaviour
     void Start()
     {
         ui = FindFirstObjectByType<UIManager>();
+
+        if (animador == null)
+        {
+            animador = GetComponent<Animator>();
+        }
     }
 
     void Update()
@@ -62,6 +72,7 @@ public class Weapon : MonoBehaviour
         }
 
         // Terminar la recarga cuando ya paso el tiempo
+        // (con Animator normalmente la termina antes el Animation Event, ver FinRecarga)
         if (_recargando && Time.time >= _finRecarga)
         {
             TerminarRecarga();
@@ -100,6 +111,11 @@ public class Weapon : MonoBehaviour
 
         municionActual--;
         audioSource.PlayOneShot(sonidoDisparo);
+
+        if (animador != null)
+        {
+            animador.SetTrigger("Disparo");
+        }
 
         // Rayo desde el origen (camara en el FPS o punta del arma en VR) hacia donde apunta
         Transform origen = origenRaycast != null ? origenRaycast : transform;
@@ -181,6 +197,23 @@ public class Weapon : MonoBehaviour
         _recargando = true;
         _finRecarga = Time.time + tiempoRecarga;
         audioSource.PlayOneShot(sonidoRecarga);
+
+        if (animador != null)
+        {
+            animador.SetTrigger("Recarga");
+            // La municion la llena el Animation Event al final del clip (FinRecarga).
+            // El tiempo solo es de respaldo por si el evento no llegara
+            _finRecarga = Time.time + tiempoRecarga + 1f;
+        }
+    }
+
+    // La llama el Animation Event del ultimo cuadro de la animacion de recarga
+    public void FinRecarga()
+    {
+        if (_recargando)
+        {
+            TerminarRecarga();
+        }
     }
 
     void TerminarRecarga()

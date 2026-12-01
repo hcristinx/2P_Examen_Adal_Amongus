@@ -617,6 +617,7 @@ MonoBehaviour:
   municionReserva: 40
   tiempoRecarga: 1.5
   tiempoParaRestaurar: 5
+  animador: {fileID: 0}
   audioSource: {fileID: 330585550}
   sonidoDisparo: {fileID: 8300000, guid: 1514107827408f34988e393215c2ee55, type: 3}
   sonidoVacio: {fileID: 8300000, guid: 3a8cd7012c21ded4d85827534dbe88b2, type: 3}
