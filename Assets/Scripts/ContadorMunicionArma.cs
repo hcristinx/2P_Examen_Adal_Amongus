@@ -10,7 +10,6 @@ public class ContadorMunicionArma : MonoBehaviour
 
     // Ultimos valores mostrados, para no reescribir el texto en cada cuadro
     private int _ultimoCargador = -1;
-    private int _ultimaReserva = -1;
     private bool _ultimoRecargando = false;
 
     void Update()
@@ -22,8 +21,7 @@ public class ContadorMunicionArma : MonoBehaviour
 
         bool recargando = arma.EstaRecargando();
 
-        if (arma.municionActual != _ultimoCargador || arma.municionReserva != _ultimaReserva
-            || recargando != _ultimoRecargando)
+        if (arma.municionActual != _ultimoCargador || recargando != _ultimoRecargando)
         {
             if (recargando)
             {
@@ -31,14 +29,14 @@ public class ContadorMunicionArma : MonoBehaviour
             }
             else
             {
-                texto.text = arma.municionActual + " / " + arma.municionReserva;
+                // Balas en la espada / maximo de la espada (siempre 20, no cambia)
+                texto.text = arma.municionActual + " / " + arma.capacidadCargador;
             }
 
-            // Rojo cuando el cargador esta vacio
+            // Rojo cuando la espada esta vacia
             texto.color = arma.municionActual > 0 ? Color.white : Color.red;
 
             _ultimoCargador = arma.municionActual;
-            _ultimaReserva = arma.municionReserva;
             _ultimoRecargando = recargando;
         }
     }

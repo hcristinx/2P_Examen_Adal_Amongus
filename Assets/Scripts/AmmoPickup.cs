@@ -13,10 +13,11 @@ public class AmmoPickup : MonoBehaviour
             return;
         }
 
+        // Las balas van al bolsillo. Si ya esta lleno (80), la caja se queda en el piso
         Weapon arma = FindFirstObjectByType<Weapon>();
-        if (arma != null)
+        if (arma == null || !arma.AgregarMunicion(cantidad))
         {
-            arma.AgregarMunicion(cantidad);
+            return;
         }
 
         // PlayClipAtPoint sigue sonando aunque la caja se destruya

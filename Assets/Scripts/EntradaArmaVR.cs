@@ -27,10 +27,11 @@ public class EntradaArmaVR : MonoBehaviour
             arma = GetComponent<Weapon>();
         }
 
-        // Recargar con A o X (boton principal de cualquier control). R para probar en el editor
+        // Recargar con B o Y (boton secundario de cualquier control). No usamos A porque A es saltar
+        // en el XR Origin; B y Y no tienen otra accion asignada. R para probar en el editor
         _reload = new InputAction("Recargar", InputActionType.Button);
-        _reload.AddBinding("<XRController>{RightHand}/primaryButton");
-        _reload.AddBinding("<XRController>{LeftHand}/primaryButton");
+        _reload.AddBinding("<XRController>{RightHand}/secondaryButton");
+        _reload.AddBinding("<XRController>{LeftHand}/secondaryButton");
         _reload.AddBinding("<Keyboard>/r");
     }
 

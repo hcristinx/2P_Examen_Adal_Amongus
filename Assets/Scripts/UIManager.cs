@@ -24,19 +24,13 @@ public class UIManager : MonoBehaviour
         textoVida.text = "Vida: " + Mathf.CeilToInt(vida) + " / " + vidaMaxima;
     }
 
-    public void ActualizarMunicion(int cargador, int reserva, bool recargando)
+    // Balas disponibles en el bolsillo. El "Recargando..." solo sale en el letrero de la espada
+    public void ActualizarMunicion(int reserva, int maximo)
     {
-        if (recargando)
-        {
-            textoMunicion.text = "Recargando...";
-        }
-        else
-        {
-            textoMunicion.text = "Balas: " + cargador + " / " + reserva;
-        }
+        textoMunicion.text = "Balas: " + reserva + " / " + maximo;
 
-        // Rojo cuando el cargador esta vacio, como en su ContadorMunicion
-        textoMunicion.color = cargador == 0 ? Color.red : Color.white;
+        // Rojo cuando ya no quedan balas en el bolsillo
+        textoMunicion.color = reserva == 0 ? Color.red : Color.white;
     }
 
     public void ActualizarOleada(int oleada, int total)

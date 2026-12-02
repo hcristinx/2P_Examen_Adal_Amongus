@@ -20,9 +20,13 @@ public class Weapon : MonoBehaviour
     public GameObject particulaImpacto;       // Prefab que aparece donde pega el rayo
 
     [Header("Municion")]
-    public int capacidadCargador = 10;
-    public int municionActual = 10;
-    public int reservaMaxima = 40;
+    // Espada: lo que se puede disparar ahora. Su maximo (20) nunca cambia
+    public int capacidadCargador = 20;
+    public int municionActual = 20;
+    // Bolsillo: balas disponibles para recargar (no cuenta las que ya estan en la espada).
+    // Empieza con 40 y nunca pasa de 80
+    public int reservaMaxima = 80;
+    public int reservaInicial = 40;
     public int municionReserva = 40;
     public float tiempoRecarga = 1.5f;
 
@@ -48,14 +52,16 @@ public class Weapon : MonoBehaviour
     private float _tiempoSinBalas = 0f;
     private UIManager ui;
 
-    // Ultimos valores que se mostraron en el HUD
-    private int _ultimoCargador = -1;
+    // Ultimo valor del bolsillo que se mostro en el HUD
     private int _ultimaReserva = -1;
-    private bool _ultimoRecargando = false;
 
     void Start()
     {
         ui = FindFirstObjectByType<UIManager>();
+
+        // Empezar con la espada llena y el bolsillo a la mitad (20 y 40/80)
+        municionActual = capacidadCargador;
+        municionReserva = reservaInicial;
 
         if (animador == null)
         {
@@ -80,15 +86,12 @@ public class Weapon : MonoBehaviour
 
         RevisarReserva();
 
-        // Optimizacion: solo reescribir el texto del HUD cuando la municion cambia,
-        // no en cada cuadro
-        if (ui != null && (municionActual != _ultimoCargador || municionReserva != _ultimaReserva
-            || _recargando != _ultimoRecargando))
+        // El HUD "Balas" muestra solo el bolsillo. La espada tiene su propio letrero (ContadorMunicionArma).
+        // Optimizacion: solo reescribir el texto cuando el bolsillo cambia, no en cada cuadro
+        if (ui != null && municionReserva != _ultimaReserva)
         {
-            ui.ActualizarMunicion(municionActual, municionReserva, _recargando);
-            _ultimoCargador = municionActual;
+            ui.ActualizarMunicion(municionReserva, reservaMaxima);
             _ultimaReserva = municionReserva;
-            _ultimoRecargando = _recargando;
         }
     }
 
@@ -220,12 +223,21 @@ public class Weapon : MonoBehaviour
     {
         _recargando = false;
 
-        // Pasar balas de la reserva al cargador
-        int diferencia = capacidadCargador - municionActual;
-        int recarga = Mathf.Min(diferencia, municionReserva);
+        // Pasar del bolsillo a la espada solo las balas que faltan para llenarla,
+        // y nunca mas de las que hay en el bolsillo
+        int faltan = capacidadCargador - municionActual;
+        int recarga = Mathf.Clamp(faltan, 0, municionReserva);
 
         municionActual += recarga;
         municionReserva -= recarga;
+        Limitar();
+    }
+
+    // Seguridad: ningun numero baja de 0 ni pasa de su maximo
+    void Limitar()
+    {
+        municionActual = Mathf.Clamp(municionActual, 0, capacidadCargador);
+        municionReserva = Mathf.Clamp(municionReserva, 0, reservaMaxima);
     }
 
     void RevisarReserva()
@@ -241,7 +253,7 @@ public class Weapon : MonoBehaviour
 
         if (_tiempoSinBalas >= tiempoParaRestaurar)
         {
-            municionReserva = reservaMaxima;
+            municionReserva = reservaInicial;
             _tiempoSinBalas = 0f;
         }
     }
@@ -252,17 +264,25 @@ public class Weapon : MonoBehaviour
         return municionActual > 0 || municionReserva > 0;
     }
 
-    // La usa la caja de municion
-    public void AgregarMunicion(int cantidad)
+    // La usa la caja de municion: suma al bolsillo, no a la espada (para eso hay que recargar).
+    // Regresa false si el bolsillo ya esta lleno, para que la caja no se gaste
+    public bool AgregarMunicion(int cantidad)
     {
+        if (municionReserva >= reservaMaxima)
+        {
+            return false;
+        }
+
         municionReserva += cantidad;
+        Limitar();
+        return true;
     }
 
-    // La usa GameManager al reiniciar la partida: cargador y reserva llenos
+    // La usa GameManager al reiniciar la partida: igual que al empezar (20 y 40/80)
     public void Reiniciar()
     {
         municionActual = capacidadCargador;
-        municionReserva = reservaMaxima;
+        municionReserva = reservaInicial;
         _recargando = false;
         _tiempoSinBalas = 0f;
     }
