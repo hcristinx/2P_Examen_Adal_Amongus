@@ -311,3 +311,45 @@ Una entrada por sesión: qué se hizo, problema encontrado, cómo se resolvió, 
 **Pendientes**
 - Probar en los lentes que las animaciones se vean al disparar y al recargar con A o X.
 - Build del `.apk` y prueba de rendimiento en el visor.
+
+---
+
+## 02/12/2026 — Munición, recarga con B, sonidos y límites del mapa (Hilda)
+
+**Qué se hizo**
+- **Recarga con B.** La recarga pasó de A/X a B/Y (`secondaryButton`). En el XR Origin la A ya está asignada a saltar, así que al recargar también saltaba. B y Y no tienen otra acción en VR.
+- **Lógica de munición.** Se separaron los dos números:
+  - **Espada:** máximo 20, que nunca cambia. El letrero de la espada muestra `balas / 20` y es el único que dice "Recargando...".
+  - **Bolsillo:** máximo 80 y se empieza con 40 (`reservaInicial`). El HUD muestra `Balas: 40 / 80` y se actualiza solo.
+  - Al recargar solo pasan del bolsillo las balas que faltan para llenar la espada, y nunca más de las que hay.
+  - La caja verde suma al bolsillo, no a la espada. Si el bolsillo está lleno, la caja se queda en el piso.
+  - Ningún número baja de 0 ni pasa de su máximo.
+- **Letrero de munición.** Se acomodó encima del pomo, porque la guarda lo tapaba. El cambio se aplicó al Prefab de la espada.
+- **Sonidos.**
+  - Cada golpe de un enemigo suena "oof" (`PlayerHealth.sonidoDanio`).
+  - La música de fondo de Among Us suena en loop desde que empieza la partida (objeto `MusicaFondo`, volumen 0.35).
+- **Límites del mapa.**
+  - Se agregaron colliders invisibles en la orilla del piso que da hacia afuera (`LimitesInvisibles`, capa Ignore Raycast para que no les peguen las balas).
+  - El CharacterController del jugador pasó de 0.1 a 0.2 de radio.
+  - Si el jugador cae más de 5 m bajo el inicio, regresa al punto de inicio (`GameManager.RegresarAlInicio()`).
+
+**Problemas encontrados**
+- **Máximo de la espada que cambiaba.** Al recargar o recoger munición el letrero mostraba 25, 36 y otros números. El letrero mostraba la reserva como si fuera el máximo de la espada.
+- **Paredes que se atravesaban.** Se podía atravesar una pared y caer fuera del mapa. Al lanzar rayos desde el piso hacia los lados, en 107 direcciones salían del edificio sin chocar: el collider del modelo del escenario tiene huecos.
+- **Lentes trabados al reiniciar.** Una vez, al presionar Reiniciar los lentes se trabaron: imagen en cuadritos y negro al voltear. Se agregó un script temporal que medía los FPS y se repitió la prueba. Después de reiniciar el juego iba estable a 72 FPS, así que no era el código.
+
+**Cómo se resolvió**
+- El letrero ahora usa `capacidadCargador` como máximo y el HUD muestra solo el bolsillo.
+- Los límites invisibles se generaron siguiendo la orilla del piso, solo donde el espacio vacío conecta con el exterior, para no tapar los muebles.
+- Se comprobó en Play:
+  - el jugador camina normal;
+  - se detiene en el hueco de la pared del fondo;
+  - al caer fuera del mapa regresa al inicio.
+
+**Decisión tomada**
+- No se movieron las piezas del escenario porque es un modelo importado. Se sellaron los huecos con colliders propios, que se pueden ver y ajustar en la escena.
+- Si el jugador camina con su cuerpo real, su cabeza puede entrar a la pared, porque nada detiene el cuerpo físico. Pero no puede salirse del mapa.
+
+**Pendientes**
+- Probar en los lentes la recarga con B, la munición, los sonidos y las paredes.
+- Build del `.apk` y prueba de rendimiento en el visor.
