@@ -227,3 +227,110 @@ Dale Play, selecciona la espada en la escena y, en la ventana Animator, haz clic
 **Verificación:**  No hecha aún. No tengo aquí los oculus, Less me los prestará más tarde, pero desde el play aquí sí funciona y se entiende la animacón.
 
 **Lo que aprendí:** Como poner un event para posteriormente conectarlo a través de scrpits, maravillosoo
+
+## 7. Canción de fondo y feedback sonoro de daño. (Cristina)
+
+**Fecha y herramienta:** 02/11/2026 · Claude (Claude Code, modelo Claude Opus 5.5)
+
+**Prompt:**
+> Atravese la pared y me caí. Me ayduarías con eso por fis?
+
+**Respuesta:** Ya quedó: no puedes atravesar las paredes y, si de todas formas te caes, regresas solo al punto de inicio. Lo probé en Play.
+
+La causa: el modelo del escenario tiene huecos en el collider de las paredes, sobre todo del lado izquierdo del mapa y en la pared del fondo. Los encontré lanzando rayos desde todo el piso: en 107 direcciones salían del edificio sin chocar con nada. Afuera no hay piso, así que te caías.
+
+Qué hice:
+
+Límites invisibles. Un script revisó dónde hay piso y puso 170 colliders invisibles solo en la orilla que da hacia afuera. El objeto se llama LimitesInvisibles y está en la escena.
+Están en la capa Ignore Raycast, así que no les pegan las balas ni el rayo de la UI.
+Alrededor de mesas y muebles no pusieron nada.
+Revisión: 0 fugas y 0 lugares de afuera a los que se pueda llegar.
+Collider del jugador más ancho. Era de 0.1 m de radio, muy delgado para chocar bien con las paredes; ahora es de 0.2 m (en el prefab JugadorVR).
+Red de seguridad. En GameManager.cs, si quedas más de 5 m abajo del punto de inicio, te regresa ahí (alturaCaida en el Inspector). Reutilicé el mismo código que mueve al jugador al reiniciar, que ahora está en el método RegresarAlInicio().
+Resultado de la prueba:
+
+Prueba	Resultado
+Caminar 3 m hacia los lados	Avanza normal
+Caminar directo al hueco de la pared del fondo	Se detiene en la pared (z = -6.99)
+Simular una caída fuera del mapa	Regresa al inicio
+Lo que no se puede bloquear: si caminas con tu cuerpo real (no con el joystick) y metes la cabeza en una pared, los lentes la atraviesan, porque nada detiene tu cuerpo físico. Pero ya no te puedes salir del mapa ni caer: el límite y la red de seguridad lo evitan. Para jugar lo ideal es quedarse en un lugar y moverse con el joystick.
+
+Algo que noté: el punto de inicio está a 1.6 m de altura y el piso está a 1.03 m, así que parece que empiezas parado encima de la mesa del centro. Ya estaba así antes.
+
+**Decisión:** Se aceptó.
+
+**Verificación:**  Funcional.
+
+**Lo que aprendí:** El "Streaming" hace que los archivos pesen menos al correr en Play.
+
+## 8. Faltaban box colliders que aseguraban la zona. (Cristina)
+
+**Fecha y herramienta:** 02/11/2026 · Claude (Claude Code, modelo Claude Opus 5.5)
+
+**Prompt:**
+> Ya quedó: no puedes atravesar las paredes y, si de todas formas te caes, regresas solo al punto de inicio. Lo probé en Play.
+
+La causa: el modelo del escenario tiene huecos en el collider de las paredes, sobre todo del lado izquierdo del mapa y en la pared del fondo. Los encontré lanzando rayos desde todo el piso: en 107 direcciones salían del edificio sin chocar con nada. Afuera no hay piso, así que te caías.
+
+Te lo explico por partes.
+
+1. Lo que ves y lo que "toca" Unity son dos cosas distintas
+
+Cada objeto puede tener dos partes:
+
+El modelo (Mesh Renderer): lo que ves, la pared con su textura.
+El collider: una forma invisible que Unity usa para saber con qué chocas. Tu jugador no choca con lo que ve, choca con el collider.
+Normalmente coinciden, pero no siempre. En nuestra escena, el escenario (Esenario) es un modelo importado. La pared Parede tiene un MeshCollider hecho con su propia malla, y esa malla tiene partes donde no hay pared. Además, algunas piezas no tienen collider:
+
+Janela, la ventana del fondo.
+Parede.002 y Parede.003.
+Los parches Cube (2) a Cube (6). Tienen escala negativa y Unity hasta avisaba en la consola que su collider podía quedar mal.
+Entonces ahí ves una pared, pero para Unity no hay nada, y tu jugador pasaba de largo.
+
+2. Cómo encontré dónde estaban los huecos
+
+Imagina que te paras en un punto del piso con un láser y lo apuntas a tu alrededor, girando de 10 en 10 grados (36 direcciones):
+
+Si el láser choca con algo, ahí hay pared (o una mesa): bien.
+Si el láser sigue derecho 40 metros sin chocar con nada, salió del edificio, así que en esa dirección hay un hueco.
+Eso hizo el script: repitió esa prueba desde puntos de todo el piso, separados un metro entre sí, y a tres alturas (rodilla, cintura y pecho). En Unity el "láser" es un Physics.Raycast, lo mismo que usa la espada para disparar.
+
+3. Qué significa "107 direcciones"
+
+Al juntar todos los resultados, hubo 107 combinaciones distintas de dirección y altura en las que el láser escapaba del edificio. La mayoría salían de la zona izquierda del mapa (más o menos x entre -14 y -6) y de la pared del fondo, que es donde está la ventana.
+
+4. Por qué te caías
+
+Afuera del edificio no hay piso. Al cruzar uno de esos huecos quedabas en el aire y la gravedad del XR Origin te jalaba hacia abajo sin fin.
+
+5. Lo que hicimos
+
+En lugar de arreglar la malla del modelo, pusimos paredes invisibles propias (LimitesInvisibles) justo en la orilla del piso, solo donde el piso da hacia afuera. Son cajas con BoxCollider y sin modelo: no se ven, pero chocas con ellas. Después repetí la prueba de los láseres y ya no escapó ninguno.
+
+Si quieres verlas, selecciona LimitesInvisibles en la Hierarchy y en la vista Scene se dibujan como cajas verdes.
+
+**Respuesta:** Ya están los dos sonidos y los probé en Play:
+
+Música de fondo: el Among Us OST empieza solo al dar Play y se repite en loop.
+Golpe: cada vez que un enemigo te baja vida suena el "oof" de Roblox.
+Qué hice:
+
+Golpe: en PlayerHealth.cs agregué el campo sonidoDanio y le asigné el "oof" en el prefab JugadorVR. Si el jugador no tiene un AudioSource, el script le agrega uno al iniciar, en 2D para que se oiga igual mires hacia donde mires.
+
+Música: la escena tiene un objeto nuevo, MusicaFondo, con un AudioSource configurado en el Inspector:
+
+Play On Awake y Loop activados
+sonido 2D
+volumen en 0.35, para que no tape los demás sonidos (súbelo ahí si la quieres más fuerte)
+No necesitó código.
+
+Importación: la canción dura 6 minutos, así que la puse en Streaming para que no ocupe tanta memoria en los lentes. El "oof" quedó en Decompress On Load para que suene sin retraso.
+
+Al reiniciar la música no se corta, porque el reinicio no cambia de escena.
+
+**Decisión:** Se aceptó.
+
+**Verificación:**  Funcional.
+
+**Lo que aprendí:** Box colliders pesa poco y es fundamental para hacer simular la colisión con obstáculos.
+
