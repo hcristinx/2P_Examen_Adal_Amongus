@@ -5,12 +5,25 @@ public class PlayerHealth : MonoBehaviour
     public float vidaMaxima = 100f;
     private float vida;
 
+    [Header("Sonido al recibir daño")]
+    public AudioClip sonidoDanio;      // Roblox Death Sound (Oof)
+    private AudioSource audioSource;
+
     private GameManager gameManager;
     private UIManager ui;
 
     void Start()
     {
         vida = vidaMaxima;
+
+        // AudioSource para el sonido de daño; si el jugador no tiene uno, se le agrega
+        audioSource = GetComponent<AudioSource>();
+        if (audioSource == null)
+        {
+            audioSource = gameObject.AddComponent<AudioSource>();
+            audioSource.playOnAwake = false;
+            audioSource.spatialBlend = 0f;   // 2D: se escucha igual sin importar hacia donde mires
+        }
         gameManager = FindFirstObjectByType<GameManager>();
         ui = FindFirstObjectByType<UIManager>();
 
@@ -29,6 +42,12 @@ public class PlayerHealth : MonoBehaviour
 
         vida -= cantidad;
         if (vida < 0) vida = 0;
+
+        // Cada golpe de un enemigo suena el "oof"
+        if (sonidoDanio != null)
+        {
+            audioSource.PlayOneShot(sonidoDanio);
+        }
 
         if (ui != null)
         {

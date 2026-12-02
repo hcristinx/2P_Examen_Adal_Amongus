@@ -9,6 +9,9 @@ public class GameManager : MonoBehaviour
     public float tiempoEntreOleadas = 3f;
     public float tiempoPreparacion = 15f;   // Segundos antes de la primera oleada
 
+    [Header("Caida del mapa")]
+    public float alturaCaida = 5f;   // Metros bajo el inicio para regresar al jugador al punto de inicio
+
     [Header("Estado (solo lectura)")]
     public int oleadaActual = 0;
     public int enemigosVivos = 0;
@@ -152,11 +155,7 @@ public class GameManager : MonoBehaviour
         // Regresar al jugador al inicio con la vida completa
         if (jugador != null)
         {
-            // El CharacterController del XR Origin no deja mover el transform si esta encendido
-            CharacterController cc = jugador.GetComponent<CharacterController>();
-            if (cc != null) cc.enabled = false;
-            jugador.SetPositionAndRotation(posicionInicio, rotacionInicio);
-            if (cc != null) cc.enabled = true;
+            RegresarAlInicio();
 
             PlayerHealth vida = jugador.GetComponent<PlayerHealth>();
             if (vida != null)
@@ -185,5 +184,24 @@ public class GameManager : MonoBehaviour
         }
 
         Invoke(nameof(IniciarOleada), tiempoPreparacion);
+    }
+
+    void Update()
+    {
+        // Red de seguridad: si el jugador se sale del mapa y cae, regresa al punto de inicio
+        if (jugador != null && jugador.position.y < posicionInicio.y - alturaCaida)
+        {
+            Debug.Log("El jugador se cayo del mapa: regresa al inicio");
+            RegresarAlInicio();
+        }
+    }
+
+    void RegresarAlInicio()
+    {
+        // El CharacterController del XR Origin no deja mover el transform si esta encendido
+        CharacterController cc = jugador.GetComponent<CharacterController>();
+        if (cc != null) cc.enabled = false;
+        jugador.SetPositionAndRotation(posicionInicio, rotacionInicio);
+        if (cc != null) cc.enabled = true;
     }
 }
